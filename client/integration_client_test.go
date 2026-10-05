@@ -22,6 +22,19 @@ func init() {
 	os.Setenv("SESSION_ENC_KEY", "3b0b45871551d858151aa7c1fd808673e455059503ee66aaba63cf128ec4f42c")
 }
 
+// addSessionCookies copies the cookies set by /client/ onto req, as a browser or curl cookie jar
+// would. The handlers find the session's gateway through the fabric-session cookie.
+func addSessionCookies(t *testing.T, req *http.Request, initRec *httptest.ResponseRecorder) {
+	t.Helper()
+	cookies := initRec.Result().Cookies()
+	if len(cookies) == 0 {
+		t.Fatal("/client/ did not set a session cookie")
+	}
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+}
+
 func TestInitialize(t *testing.T) {
 	_, err := client.Initialize(clientReqBody.EnrollmentID, clientReqBody.Secret)
 	if err != nil {
@@ -71,6 +84,7 @@ func TestInvokeHandlerAfterInit(t *testing.T) {
 	// Prepare invoke request body (2-arg LogQuery: datasetID, queryBody)
 	invokeBody := []byte(`{"chaincodeid":"dt4hCC","channelid":"dt4h","function":"LogQuery","args":["test-dataset","select metadata from test-dataset"]}`)
 	invokeReq := httptest.NewRequest("POST", "/client/invoke", bytes.NewReader(invokeBody))
+	addSessionCookies(t, invokeReq, initRec)
 	invokeRec := httptest.NewRecorder()
 	client.InvokeHandler(invokeRec, invokeReq)
 	if invokeRec.Code != http.StatusOK {
@@ -91,6 +105,7 @@ func TestQueryHandlerAfterInit(t *testing.T) {
 
 	// Prepare query request as GET with query parameters
 	queryReq := httptest.NewRequest("GET", "/client/query?chaincodeid=dt4hCC&channelid=dt4h&function=GetMyHistory", nil)
+	addSessionCookies(t, queryReq, initRec)
 	queryRec := httptest.NewRecorder()
 	client.QueryHandler(queryRec, queryReq)
 	if queryRec.Code != http.StatusOK {
