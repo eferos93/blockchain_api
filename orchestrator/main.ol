@@ -12,7 +12,7 @@ type ErrorMessage {
 
 interface OrchestratorInterface {
     RequestResponse: 
-        executeTransaction(TransactionRequest)(undefined) throws Unauthorized( ErrorMessage ), UserRegistrationFailed, TransactionFailed //TODO define proper response type
+        executeTransaction(TransactionRequest)(undefined) throws Unauthorized( ErrorMessage ) UserRegistrationFailed TransactionRejected( ErrorMessage ) TransactionFailed( ErrorMessage ) //TODO define proper response type
 } 
 
 type TransactionRequest {
@@ -61,6 +61,7 @@ service Orchestrator {
                 statusCodes << {
                     Unauthorized = 401
                     UserRegistrationFailed = 500
+                    TransactionRejected = 400
                     TransactionFailed = 500
                 }
             }

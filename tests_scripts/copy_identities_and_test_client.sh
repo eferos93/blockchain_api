@@ -1,20 +1,27 @@
 #!/bin/bash
-# Script to copy identities from ../fabric/application-go-identites and run Go tests
+# Script to copy identities from ../fabric/identities and run Go tests
 
 set -e
+shopt -s nullglob
 
-# Check if identities directory exists and remove it
-if [ -d "./identities" ]; then
-    echo "Removing existing identities directory..."
-    sudo rm -rf ./identities
+# I assume that the network definition is in fabric/ folder at the same level as blockchain_api
+SRC=../fabric/identities
+network_identities=("$SRC"/*/*)
+if [ ${#network_identities[@]} -eq 0 ]; then
+    echo "No identities found in $SRC" >&2
+    exit 1
 fi
 
 mkdir -p ./identities/
 
-# Copy the identities folder
-
-# I assume that the network definition is in fabric/ folder at the same level as blockchain_api
-sudo cp -r ../fabric/identities/* ./identities/
+# Replace each identity the network generated, one folder at a time. Identities that only
+# exist here, like the test user the API enrolls at startup, are kept.
+for src in "${network_identities[@]}"; do
+    rel=${src#"$SRC"/}
+    sudo rm -rf "./identities/${rel:?}"
+    sudo mkdir -p "./identities/$(dirname "$rel")"
+    sudo cp -r "$src" "./identities/$rel"
+done
 sudo chown -R $USER:$USER ./identities/
 
 echo "Identities copied. Running tests..."
